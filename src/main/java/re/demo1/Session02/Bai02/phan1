@@ -1,0 +1,40 @@
+PHẦN 1: PHÂN TÍCH LOGIC CHI TIẾT
+1. Lỗi Declaration chứa biến đếm: <%! private int requestCounter = 0; %>
+
+Loại vấn đề: Race Condition (Xung đột đa luồng).
+
+Mô tả: Thẻ <%! %> dùng để khai báo biến ở cấp độ Servlet (biến toàn cục). Trong môi trường Web, mỗi request là một luồng (thread) khác nhau nhưng tất cả đều dùng chung một instance của Servlet này.
+
+Hậu quả: Nếu có 100 người cùng truy cập trang báo cáo một lúc, biến requestCounter sẽ bị tăng vô tội vạ và không chính xác cho từng người dùng. Đây là lỗi cực kỳ nghiêm trọng trong lập trình hệ thống.
+
+2. Lỗi Comment HTML cho ghi chú nội bộ: ``
+
+Loại vấn đề: Information Leakage (Rò rỉ thông tin).
+
+Mô tả: Cặp thẻ `` là chú thích của HTML. Khi Servlet biên dịch JSP, nó vẫn giữ nguyên đoạn này và gửi về phía người dùng (Client).
+
+Hậu quả: Bất kỳ ai cũng có thể chuột phải chọn "View Page Source" để đọc được các ghi chú logic, cấu trúc database hoặc các nhắc nhở nhạy cảm của lập trình viên. Nên thay bằng <%-- --%> để chỉ hiển thị ở phía Server.
+
+3. Lỗi dùng dấu chấm phẩy trong Expression: <%= student.getScore() ; %>
+
+Loại vấn đề: Syntax Error (Lỗi cú pháp biên dịch).
+
+Mô tả: Thẻ Expression <%= %> thực chất là một lệnh out.print(). Khi bạn thêm dấu ; vào bên trong, mã Java sau khi render sẽ trở thành out.print(student.getScore(););.
+
+Hậu quả: Dấu chấm phẩy thừa này sẽ khiến trình biên dịch Java báo lỗi (Compile Error), dẫn đến trang web không thể hiển thị và trả về lỗi 500 cho người dùng.
+
+4. Lỗi Logic xử lý vòng lặp trong View: <% for(Student s : list) { ... } %>
+
+Loại vấn đề: Spaghetti Code (Vi phạm nguyên tắc Thin View).
+
+Mô tả: Việc chèn mã Java điều hướng (vòng lặp for, câu lệnh if-else) trực tiếp vào giữa các thẻ HTML làm cho file JSP trở nên hỗn loạn.
+
+Hậu quả: Code cực kỳ khó bảo trì. Lập trình viên Front-end sẽ không thể hiểu hoặc chỉnh sửa giao diện nếu nó bị băm nát bởi các khối mã Java <% %>. Ngoài ra, việc thiếu các thẻ đóng } rất dễ xảy ra dẫn đến lỗi logic.
+
+5. Lỗi bảo mật in trực tiếp dữ liệu (XSS): <%= student.getName() %>
+
+Loại vấn đề: Cross-Site Scripting (XSS).
+
+Mô tả: Dữ liệu được in ra bằng <%= %> không hề được mã hóa (encode) các ký tự đặc biệt như <, >, &.
+
+Hậu quả: Nếu một sinh viên đặt tên là <script>alert('Hacked')</script>, khi trang báo cáo này được load, đoạn mã độc đó sẽ thực thi ngay trên trình duyệt của giáo viên hoặc quản trị viên, dẫn đến mất session hoặc đánh cắp thông tin.
